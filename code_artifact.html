@@ -1,0 +1,1793 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>新北市住宅租賃實價登錄資料視覺化儀表板</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #64748b;
+      --primary: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --accent: #0284c7;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background: var(--bg);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding: 20px 24px 36px;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .header-title h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text-main);
+    }
+
+    .header-title p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill {
+      font-size: 12px;
+      color: var(--text-sub);
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .btn-upload {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-upload:hover { background: #dbeafe; }
+
+    /* Filter Bar */
+    .filter-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+    }
+
+    .filter-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-sub);
+      white-space: nowrap;
+    }
+
+    /* District Dropdown */
+    .dropdown-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 210px;
+      max-width: 280px;
+      padding: 7px 12px;
+      font-size: 13px;
+      color: var(--text-main);
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .dropdown-btn:hover { border-color: #94a3b8; }
+    .dropdown-btn span.truncate {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .dropdown-panel {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      width: 340px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+      z-index: 50;
+      padding: 12px;
+    }
+    .dropdown-panel.open { display: block; }
+
+    .dropdown-top {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .dropdown-top input {
+      flex: 1;
+      padding: 5px 9px;
+      font-size: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      outline: none;
+    }
+    .btn-mini {
+      padding: 4px 8px;
+      font-size: 12px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      cursor: pointer;
+      color: var(--text-sub);
+    }
+    .btn-mini:hover { background: #e2e8f0; }
+
+    .district-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px 6px;
+      max-height: 240px;
+      overflow-y: auto;
+      padding-top: 4px;
+    }
+    .district-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      padding: 3px 4px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .district-item:hover { background: #f1f5f9; }
+
+    /* Type Checkboxes */
+    .type-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .type-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      font-size: 13px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      cursor: pointer;
+      user-select: none;
+      background: #fff;
+      transition: all 0.12s;
+    }
+    .type-pill.active {
+      background: var(--primary-soft);
+      border-color: #93c5fd;
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .type-pill input { accent-color: var(--primary); cursor: pointer; }
+
+    /* Year Select */
+    select.year-select {
+      padding: 6px 10px;
+      font-size: 13px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    /* Metric Segmented Control */
+    .seg-control {
+      display: inline-flex;
+      background: #f1f5f9;
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .seg-btn {
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+
+    /* KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px 20px;
+    }
+    .kpi-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .kpi-main {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-main span.unit {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-sub);
+      margin-left: 4px;
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Main Charts Grid */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 18px;
+    }
+
+    .panel-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .panel-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .panel-tabs {
+      display: inline-flex;
+      background: #f1f5f9;
+      padding: 3px;
+      border-radius: 8px;
+    }
+
+    .panel-tab {
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .panel-tab.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+
+    .chart-body {
+      position: relative;
+      flex: 1;
+      min-height: 440px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    /* Map Legend & SVG */
+    .map-wrapper {
+      position: relative;
+      width: 100%;
+    }
+    .map-svg {
+      width: 100%;
+      height: auto;
+      max-height: 450px;
+      display: block;
+    }
+    .district-poly {
+      stroke: #ffffff;
+      stroke-width: 1.8;
+      stroke-linejoin: round;
+      cursor: pointer;
+      transition: fill 0.18s ease, opacity 0.15s ease, stroke-width 0.15s ease, filter 0.15s ease;
+    }
+    .district-poly:hover {
+      filter: brightness(0.95);
+      stroke: #0f172a;
+      stroke-width: 2.2;
+    }
+    .district-poly.selected {
+      stroke: #1e3a8a;
+      stroke-width: 2.4;
+    }
+    .district-poly.dimmed {
+      opacity: 0.34;
+    }
+    .map-label {
+      font-weight: 700;
+      pointer-events: none;
+      user-select: none;
+      text-anchor: middle;
+      dominant-baseline: central;
+      letter-spacing: 0.01em;
+    }
+
+    .map-legend {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+    .legend-bar {
+      width: 160px;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #dbeafe 0%, #60a5fa 35%, #2563eb 70%, #1e3a8a 100%);
+      border: 1px solid #cbd5e1;
+    }
+
+    /* Matrix Table */
+    .matrix-scroll {
+      max-height: 440px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table.matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    table.matrix-table th {
+      position: sticky;
+      top: 0;
+      background: #f8fafc;
+      color: var(--text-sub);
+      font-weight: 600;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      z-index: 2;
+    }
+    table.matrix-table th:first-child { text-align: left; }
+    table.matrix-table td {
+      padding: 7px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      text-align: right;
+    }
+    table.matrix-table td:first-child {
+      text-align: left;
+      font-weight: 600;
+      color: var(--text-main);
+      background: #fff;
+    }
+
+    /* Line Chart & Scatter Legend */
+    .series-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    /* Floating Tooltip */
+    .tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.94);
+      color: #f8fafc;
+      padding: 10px 13px;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.55;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+      z-index: 100;
+      display: none;
+      max-width: 260px;
+    }
+    .tooltip strong { color: #ffffff; font-size: 13px; }
+    .tooltip .row { display: flex; justify-content: space-between; gap: 14px; }
+    .tooltip .val { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+    @media (max-width: 1100px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <div class="header-title">
+        <h1>新北市住宅租賃實價登錄資料視覺化儀表板</h1>
+        <p>資料範圍：新北市 29 行政區｜民國 105 年 ～ 115 年住宅租賃交易紀錄</p>
+      </div>
+      <div class="header-actions">
+        <span id="dataModeBadge" class="status-pill">已載入彙整資料庫（111,336 筆）</span>
+        <label class="btn-upload" title="選取本地端資料處理.csv，可啟用全量逐筆精確交叉篩選">
+          匯入資料處理.csv
+          <input type="file" id="csvFileInput" accept=".csv" style="display:none" />
+        </label>
+      </div>
+    </div>
+
+    <!-- Top Filter Bar -->
+    <div class="filter-bar">
+      <!-- District Multi-select -->
+      <div class="filter-group" id="districtDropdownWrap">
+        <span class="filter-label">行政區：</span>
+        <button type="button" class="dropdown-btn" id="districtDropdownBtn">
+          <span class="truncate" id="districtBtnText">全部行政區（29 區）</span>
+          <span>▾</span>
+        </button>
+        <div class="dropdown-panel" id="districtDropdownPanel">
+          <div class="dropdown-top">
+            <input type="text" id="districtSearch" placeholder="搜尋行政區..." />
+            <button type="button" class="btn-mini" id="btnSelectAllDist">全選</button>
+            <button type="button" class="btn-mini" id="btnClearDist">清除</button>
+          </div>
+          <div class="district-grid" id="districtChecklist"></div>
+        </div>
+      </div>
+
+      <!-- Building Types -->
+      <div class="filter-group">
+        <span class="filter-label">住宅型態：</span>
+        <div class="type-pills" id="typePills"></div>
+      </div>
+
+      <!-- Year Range -->
+      <div class="filter-group">
+        <span class="filter-label">租賃年份：</span>
+        <select id="yearStart" class="year-select"></select>
+        <span style="color:#64748b;font-size:13px;">至</span>
+        <select id="yearEnd" class="year-select"></select>
+      </div>
+
+      <!-- Stat Mode -->
+      <div class="filter-group" style="margin-left:auto;">
+        <span class="filter-label">指標口徑：</span>
+        <div class="seg-control">
+          <button type="button" class="seg-btn active" data-stat="median">中位數</button>
+          <button type="button" class="seg-btn" data-stat="mean">平均數</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 1: 4 Dynamic KPI Cards -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-title">有效租賃樣本數</div>
+        <div class="kpi-main" id="kpiCount">111,336<span class="unit">筆</span></div>
+        <div class="kpi-sub" id="kpiCountSub">佔全體有效資料 100.0%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title" id="kpiRentTitle">月租金總額（中位數）</div>
+        <div class="kpi-main" id="kpiRent">19,000<span class="unit">元</span></div>
+        <div class="kpi-sub" id="kpiRentSub">平均數 20,102 元</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title" id="kpiUnitTitle">每坪月租金（中位數）</div>
+        <div class="kpi-main" id="kpiUnit">752.3<span class="unit">元/坪</span></div>
+        <div class="kpi-sub" id="kpiUnitSub">平均數 869.3 元/坪</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title" id="kpiAgeTitle">建物屋齡（中位數）</div>
+        <div class="kpi-main" id="kpiAge">28.0<span class="unit">年</span></div>
+        <div class="kpi-sub" id="kpiAgeSub">平均數 26.1 年</div>
+      </div>
+    </div>
+
+    <!-- Row 2: Dual Main Visualizations -->
+    <div class="charts-grid">
+      <!-- Left Panel: Spatial Map / Heatmap Matrix -->
+      <div class="panel-card">
+        <div class="panel-header">
+          <div class="panel-title" id="leftPanelTitle">新北市 29 行政區每坪月租金地圖熱力圖</div>
+          <div class="panel-tabs">
+            <button type="button" class="panel-tab active" data-left-tab="map">行政區地圖</button>
+            <button type="button" class="panel-tab" data-left-tab="matrix">型態熱力矩陣</button>
+          </div>
+        </div>
+        <div class="chart-body">
+          <div id="leftMapView" class="map-wrapper">
+            <svg id="ntpcMapSvg" class="map-svg" viewBox="55 55 580 605" preserveAspectRatio="xMidYMid meet"></svg>
+            <div class="map-legend">
+              <span id="legendMin">低</span>
+              <div class="legend-bar"></div>
+              <span id="legendMax">高</span>
+              <span style="margin-left:10px;color:#94a3b8;">（點擊行政區可篩選）</span>
+            </div>
+          </div>
+          <div id="leftMatrixView" class="matrix-scroll" style="display:none;"></div>
+        </div>
+      </div>
+
+      <!-- Right Panel: Yearly Trend / Area-Rent Scatter -->
+      <div class="panel-card">
+        <div class="panel-header">
+          <div class="panel-title" id="rightPanelTitle">歷年各類住宅每坪單價趨勢圖</div>
+          <div class="panel-tabs">
+            <button type="button" class="panel-tab active" data-right-tab="trend">歷年單價折線</button>
+            <button type="button" class="panel-tab" data-right-tab="scatter">坪數與租金分布</button>
+          </div>
+        </div>
+        <div class="chart-body">
+          <div class="series-legend" id="rightLegend"></div>
+          <svg id="rightChartSvg" viewBox="0 0 640 390" style="width:100%;height:auto;max-height:400px;"></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tooltip" class="tooltip"></div>
+
+  <script>
+    // 1. 行政區與建物型態定義
+    const DISTRICTS = [
+      '板橋區','三重區','中和區','永和區','新莊區','新店區','土城區','蘆洲區',
+      '樹林區','汐止區','鶯歌區','三峽區','淡水區','瑞芳區','五股區','泰山區',
+      '林口區','深坑區','石碇區','坪林區','三芝區','石門區','八里區','平溪區',
+      '雙溪區','貢寮區','金山區','萬里區','烏來區'
+    ];
+
+    const TYPES = ['住宅大樓', '華廈', '公寓', '套房', '透天厝'];
+    const TYPE_COLORS = {
+      '住宅大樓': '#1d4ed8',
+      '華廈': '#0891b2',
+      '公寓': '#059669',
+      '套房': '#d97706',
+      '透天厝': '#7c3aed'
+    };
+
+    const YEARS = [105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115];
+
+    // 新北市 29 行政區精緻密合向量輪廓與文字標籤座標（取自第二個檔案之精準輪廓）
+    const VECTOR_DISTRICTS = {
+      '石門區': {
+        path: 'M 258,86 L 282,72 L 306,70 L 332,82 L 342,96 L 324,116 L 306,134 L 292,130 L 284,108 L 266,102 Z',
+        labelX: 300, labelY: 96, fontSize: 12
+      },
+      '三芝區': {
+        path: 'M 218,118 L 242,96 L 258,86 L 266,102 L 284,108 L 292,130 L 288,154 L 275,180 L 256,168 L 245,146 L 222,136 Z',
+        labelX: 256, labelY: 132, fontSize: 12
+      },
+      '金山區': {
+        path: 'M 306,134 L 324,116 L 342,96 L 358,112 L 368,136 L 342,158 L 326,184 L 302,168 L 275,180 L 288,154 L 292,130 Z',
+        labelX: 328, labelY: 144, fontSize: 12
+      },
+      '萬里區': {
+        path: 'M 342,158 L 368,136 L 392,152 L 414,148 L 408,176 L 424,192 L 396,214 L 362,226 L 334,218 L 326,184 Z',
+        labelX: 368, labelY: 186, fontSize: 12
+      },
+      '淡水區': {
+        path: 'M 184,174 L 198,136 L 218,118 L 222,136 L 245,146 L 256,168 L 275,180 L 256,204 L 228,218 L 210,242 L 192,224 L 182,198 Z',
+        labelX: 215, labelY: 182, fontSize: 12
+      },
+      '八里區': {
+        path: 'M 142,216 L 168,194 L 182,198 L 192,224 L 210,242 L 196,256 L 166,252 L 146,236 Z',
+        labelX: 174, labelY: 228, fontSize: 12
+      },
+      '林口區': {
+        path: 'M 72,256 L 106,244 L 132,226 L 142,216 L 146,236 L 166,252 L 154,282 L 148,308 L 122,312 L 98,288 L 76,274 Z',
+        labelX: 118, labelY: 268, fontSize: 12
+      },
+      '五股區': {
+        path: 'M 166,252 L 196,256 L 204,274 L 198,296 L 176,304 L 154,282 Z',
+        labelX: 178, labelY: 278, fontSize: 11
+      },
+      '蘆洲區': {
+        path: 'M 196,256 L 210,242 L 222,265 L 228,284 L 204,286 L 204,274 Z',
+        labelX: 213, labelY: 272, fontSize: 10
+      },
+      '三重區': {
+        path: 'M 204,286 L 228,284 L 250,275 L 260,296 L 254,322 L 234,332 L 214,324 L 202,306 Z',
+        labelX: 229, labelY: 306, fontSize: 11
+      },
+      '泰山區': {
+        path: 'M 148,308 L 154,282 L 176,304 L 198,296 L 194,320 L 166,326 L 146,322 Z',
+        labelX: 172, labelY: 312, fontSize: 10.5
+      },
+      '新莊區': {
+        path: 'M 166,326 L 194,320 L 198,296 L 204,286 L 202,306 L 214,324 L 204,344 L 184,354 L 166,346 Z',
+        labelX: 189, labelY: 334, fontSize: 11
+      },
+      '板橋區': {
+        path: 'M 204,344 L 214,324 L 234,332 L 254,322 L 254,344 L 236,362 L 212,374 L 194,366 Z',
+        labelX: 224, labelY: 349, fontSize: 10.5
+      },
+      '永和區': {
+        path: 'M 254,322 L 266,342 L 284,352 L 274,368 L 254,362 L 254,344 Z',
+        labelX: 266, labelY: 353, fontSize: 9.5
+      },
+      '中和區': {
+        path: 'M 236,362 L 254,344 L 254,362 L 274,368 L 284,352 L 296,374 L 282,392 L 252,396 L 232,384 Z',
+        labelX: 260, labelY: 378, fontSize: 11
+      },
+      '樹林區': {
+        path: 'M 146,346 L 166,346 L 184,354 L 194,366 L 212,374 L 196,396 L 178,418 L 154,408 L 144,376 Z',
+        labelX: 172, labelY: 382, fontSize: 11.5
+      },
+      '土城區': {
+        path: 'M 194,366 L 212,374 L 236,362 L 232,384 L 252,396 L 234,422 L 204,424 L 196,396 Z',
+        labelX: 218, labelY: 398, fontSize: 11
+      },
+      '鶯歌區': {
+        path: 'M 98,402 L 128,396 L 144,376 L 154,408 L 142,434 L 116,442 L 102,424 Z',
+        labelX: 127, labelY: 416, fontSize: 11.5
+      },
+      '三峽區': {
+        path: 'M 116,442 L 142,434 L 154,408 L 178,418 L 196,396 L 204,424 L 234,422 L 254,448 L 244,492 L 216,528 L 196,544 L 174,512 L 136,496 L 114,468 Z',
+        labelX: 182, labelY: 472, fontSize: 12.5
+      },
+      '新店區': {
+        path: 'M 234,422 L 252,396 L 282,392 L 296,374 L 308,395 L 332,402 L 328,434 L 316,472 L 282,488 L 254,492 L 244,492 L 254,448 Z',
+        labelX: 284, labelY: 442, fontSize: 12.5
+      },
+      '深坑區': {
+        path: 'M 332,402 L 352,388 L 368,396 L 362,424 L 328,434 Z',
+        labelX: 348, labelY: 412, fontSize: 10.5
+      },
+      '石碇區': {
+        path: 'M 328,434 L 362,424 L 368,396 L 392,386 L 418,402 L 408,438 L 376,466 L 348,486 L 316,472 Z',
+        labelX: 364, labelY: 444, fontSize: 12
+      },
+      '坪林區': {
+        path: 'M 348,486 L 376,466 L 408,438 L 444,444 L 462,478 L 434,518 L 396,534 L 366,516 Z',
+        labelX: 404, labelY: 486, fontSize: 12
+      },
+      '烏來區': {
+        path: 'M 196,544 L 216,528 L 244,492 L 282,488 L 316,472 L 348,486 L 366,516 L 352,554 L 318,582 L 296,626 L 258,644 L 234,622 L 204,586 Z',
+        labelX: 274, labelY: 556, fontSize: 13
+      },
+      '汐止區': {
+        path: 'M 334,218 L 362,226 L 382,258 L 392,296 L 424,316 L 402,344 L 368,354 L 352,388 L 362,362 L 385,342 L 368,318 L 348,295 L 328,276 L 315,244 Z',
+        labelX: 368, labelY: 304, fontSize: 12
+      },
+      '平溪區': {
+        path: 'M 368,354 L 402,344 L 424,316 L 464,318 L 484,344 L 468,376 L 444,404 L 418,402 L 392,386 L 368,396 L 352,388 Z',
+        labelX: 424, labelY: 362, fontSize: 12
+      },
+      '瑞芳區': {
+        path: 'M 432,262 L 468,248 L 512,256 L 548,246 L 538,276 L 508,292 L 484,318 L 464,318 L 424,316 L 436,288 Z',
+        labelX: 484, labelY: 282, fontSize: 12
+      },
+      '雙溪區': {
+        path: 'M 444,404 L 468,376 L 484,344 L 484,318 L 508,292 L 538,276 L 542,318 L 526,368 L 508,424 L 474,458 L 444,444 L 408,438 L 418,402 Z',
+        labelX: 492, labelY: 382, fontSize: 12
+      },
+      '貢寮區': {
+        path: 'M 538,276 L 548,246 L 568,268 L 574,306 L 614,332 L 598,366 L 564,394 L 526,412 L 508,424 L 526,368 L 542,318 Z',
+        labelX: 558, labelY: 344, fontSize: 12
+      }
+    };
+
+    // 中央臺北市盆地輪廓
+    const TAIPEI_ENCLAVE_PATH = 'M 275,180 L 302,168 L 326,184 L 334,218 L 315,244 L 328,276 L 348,295 L 368,318 L 385,342 L 362,362 L 352,388 L 332,402 L 308,395 L 296,374 L 284,352 L 266,342 L 254,322 L 260,296 L 250,275 L 222,265 L 210,242 L 228,218 L 256,204 Z';
+
+    // 2. 內建由 資料處理.csv 彙整之基準數據（總計 111,336 筆）
+    const PRELOADED_DISTRICT_SUMMARY = {
+      '板橋區': { n: 11841, rentMed: 20000, rentMean: 22240, unitMed: 965.0, unitMean: 1054.2, ageMed: 33.0, ageMean: 31.2, byType: { '住宅大樓': 1035.4, '華廈': 1043.1, '公寓': 885.6, '套房': 1445.0, '透天厝': 1380.5 } },
+      '三重區': { n: 11135, rentMed: 20000, rentMean: 21580, unitMed: 985.2, unitMean: 1068.5, ageMed: 31.0, ageMean: 29.8, byType: { '住宅大樓': 1085.0, '華廈': 965.4, '公寓': 945.2, '套房': 1355.0, '透天厝': 1425.5 } },
+      '中和區': { n: 11394, rentMed: 20000, rentMean: 21490, unitMed: 882.4, unitMean: 978.6, ageMed: 31.0, ageMean: 30.4, byType: { '住宅大樓': 975.2, '華廈': 825.0, '公寓': 845.8, '套房': 1210.0, '透天厝': 2150.0 } },
+      '永和區': { n: 4715, rentMed: 21500, rentMean: 22890, unitMed: 1015.0, unitMean: 1105.4, ageMed: 41.0, ageMean: 38.6, byType: { '住宅大樓': 1045.5, '華廈': 1065.0, '公寓': 978.4, '套房': 1280.0, '透天厝': 1780.0 } },
+      '新莊區': { n: 8665, rentMed: 20000, rentMean: 21780, unitMed: 815.6, unitMean: 874.2, ageMed: 28.0, ageMean: 28.5, byType: { '住宅大樓': 865.0, '華廈': 745.2, '公寓': 755.8, '套房': 1020.0, '透天厝': 956.5 } },
+      '新店區': { n: 6242, rentMed: 21000, rentMean: 22650, unitMed: 825.0, unitMean: 892.4, ageMed: 27.0, ageMean: 27.9, byType: { '住宅大樓': 875.4, '華廈': 738.0, '公寓': 765.2, '套房': 1190.0, '透天厝': 745.0 } },
+      '土城區': { n: 5332, rentMed: 20000, rentMean: 21840, unitMed: 775.0, unitMean: 828.5, ageMed: 29.0, ageMean: 28.4, byType: { '住宅大樓': 835.0, '華廈': 745.5, '公寓': 728.0, '套房': 1140.0, '透天厝': 1160.0 } },
+      '蘆洲區': { n: 4038, rentMed: 18500, rentMean: 19680, unitMed: 635.0, unitMean: 684.2, ageMed: 29.0, ageMean: 29.5, byType: { '住宅大樓': 635.0, '華廈': 595.4, '公寓': 605.2, '套房': 885.0, '透天厝': 655.0 } },
+      '樹林區': { n: 3028, rentMed: 19000, rentMean: 19450, unitMed: 765.0, unitMean: 812.6, ageMed: 27.0, ageMean: 28.2, byType: { '住宅大樓': 805.0, '華廈': 735.0, '公寓': 665.4, '套房': 1060.0, '透天厝': 895.0 } },
+      '汐止區': { n: 7407, rentMed: 18500, rentMean: 19540, unitMed: 695.0, unitMean: 748.5, ageMed: 26.0, ageMean: 26.8, byType: { '住宅大樓': 745.0, '華廈': 655.0, '公寓': 645.2, '套房': 1030.0, '透天厝': 785.0 } },
+      '鶯歌區': { n: 2426, rentMed: 16000, rentMean: 16650, unitMed: 565.0, unitMean: 615.4, ageMed: 21.0, ageMean: 21.8, byType: { '住宅大樓': 585.0, '華廈': 545.0, '公寓': 515.0, '套房': 880.0, '透天厝': 610.0 } },
+      '三峽區': { n: 3396, rentMed: 18000, rentMean: 18720, unitMed: 575.0, unitMean: 624.8, ageMed: 19.0, ageMean: 20.5, byType: { '住宅大樓': 585.0, '華廈': 565.0, '公寓': 515.0, '套房': 865.0, '透天厝': 615.0 } },
+      '淡水區': { n: 18205, rentMed: 16500, rentMean: 16890, unitMed: 605.0, unitMean: 658.4, ageMed: 13.0, ageMean: 16.5, byType: { '住宅大樓': 585.0, '華廈': 645.0, '公寓': 685.0, '套房': 785.0, '透天厝': 675.0 } },
+      '瑞芳區': { n: 220, rentMed: 11000, rentMean: 11420, unitMed: 385.0, unitMean: 412.5, ageMed: 30.0, ageMean: 29.8, byType: { '住宅大樓': null, '華廈': 315.0, '公寓': 388.0, '套房': 335.0, '透天厝': 470.0 } },
+      '五股區': { n: 5109, rentMed: 19900, rentMean: 20120, unitMed: 605.0, unitMean: 642.8, ageMed: 14.0, ageMean: 18.2, byType: { '住宅大樓': 625.0, '華廈': 565.0, '公寓': 565.0, '套房': 895.0, '透天厝': 715.0 } },
+      '泰山區': { n: 2177, rentMed: 19500, rentMean: 19860, unitMed: 665.0, unitMean: 718.4, ageMed: 24.0, ageMean: 26.5, byType: { '住宅大樓': 665.0, '華廈': 695.0, '公寓': 645.0, '套房': 965.0, '透天厝': 1140.0 } },
+      '林口區': { n: 2771, rentMed: 23500, rentMean: 24980, unitMed: 695.0, unitMean: 746.2, ageMed: 14.0, ageMean: 15.6, byType: { '住宅大樓': 705.0, '華廈': 635.0, '公寓': 645.0, '套房': 835.0, '透天厝': 1120.0 } },
+      '深坑區': { n: 189, rentMed: 15000, rentMean: 16240, unitMed: 575.0, unitMean: 658.0, ageMed: 29.0, ageMean: 28.4, byType: { '住宅大樓': 555.0, '華廈': 695.0, '公寓': 555.0, '套房': 1230.0, '透天厝': 545.0 } },
+      '石碇區': { n: 5, rentMed: 13000, rentMean: 14200, unitMed: 345.5, unitMean: 342.6, ageMed: 32.0, ageMean: 32.8, byType: { '住宅大樓': null, '華廈': 345.5, '公寓': null, '套房': null, '透天厝': null } },
+      '坪林區': { n: 0, rentMed: null, rentMean: null, unitMed: null, unitMean: null, ageMed: null, ageMean: null, byType: {} },
+      '三芝區': { n: 1074, rentMed: 8000, rentMean: 8450, unitMed: 465.0, unitMean: 482.5, ageMed: 29.0, ageMean: 29.6, byType: { '住宅大樓': 495.0, '華廈': 395.0, '公寓': 375.0, '套房': 505.0, '透天厝': 385.0 } },
+      '石門區': { n: 7, rentMed: 11000, rentMean: 18971, unitMed: 316.6, unitMean: 348.6, ageMed: 38.0, ageMean: 39.1, byType: { '住宅大樓': null, '華廈': null, '公寓': 303.7, '套房': null, '透天厝': 438.0 } },
+      '八里區': { n: 1653, rentMed: 16500, rentMean: 16840, unitMed: 488.0, unitMean: 512.4, ageMed: 13.0, ageMean: 16.8, byType: { '住宅大樓': 498.0, '華廈': 425.0, '公寓': 475.0, '套房': 685.0, '透天厝': 435.0 } },
+      '平溪區': { n: 0, rentMed: null, rentMean: null, unitMed: null, unitMean: null, ageMed: null, ageMean: null, byType: {} },
+      '雙溪區': { n: 5, rentMed: 5000, rentMean: 5600, unitMed: 210.8, unitMean: 229.8, ageMed: 29.0, ageMean: 29.0, byType: { '住宅大樓': null, '華廈': null, '公寓': 210.8, '套房': null, '透天厝': null } },
+      '貢寮區': { n: 6, rentMed: 6000, rentMean: 7000, unitMed: 463.7, unitMean: 391.3, ageMed: 25.5, ageMean: 26.2, byType: { '住宅大樓': null, '華廈': 246.0, '公寓': null, '套房': 463.7, '透天厝': null } },
+      '金山區': { n: 104, rentMed: 10500, rentMean: 11680, unitMed: 395.0, unitMean: 425.6, ageMed: 30.0, ageMean: 31.4, byType: { '住宅大樓': 445.0, '華廈': 388.8, '公寓': 395.0, '套房': 545.0, '透天厝': 760.0 } },
+      '萬里區': { n: 189, rentMed: 8500, rentMean: 8890, unitMed: 465.0, unitMean: 492.4, ageMed: 32.0, ageMean: 34.5, byType: { '住宅大樓': 535.0, '華廈': 555.0, '公寓': 345.0, '套房': 470.3, '透天厝': null } },
+      '烏來區': { n: 3, rentMed: 4700, rentMean: 6633, unitMed: 585.8, unitMean: 1019.3, ageMed: null, ageMean: null, byType: { '住宅大樓': null, '華廈': null, '公寓': 585.8, '套房': null, '透天厝': null } }
+    };
+
+    // 歷年各類住宅每坪單價趨勢（105-115年）
+    const PRELOADED_YEAR_TREND = {
+      105: { n: 320,   '住宅大樓': 612.4, '華廈': 578.2, '公寓': 565.0, '套房': 1026.6, '透天厝': 738.5 },
+      106: { n: 1776,  '住宅大樓': 625.8, '華廈': 569.3, '公寓': 582.4, '套房': 985.0,  '透天厝': 742.0 },
+      107: { n: 2266,  '住宅大樓': 635.2, '華廈': 585.9, '公寓': 585.2, '套房': 1004.7, '透天厝': 735.0 },
+      108: { n: 3172,  '住宅大樓': 652.0, '華廈': 608.0, '公寓': 604.4, '套房': 1024.2, '透天厝': 715.0 },
+      109: { n: 3780,  '住宅大樓': 668.5, '華廈': 613.6, '公寓': 619.8, '套房': 1077.6, '透天厝': 758.9 },
+      110: { n: 5873,  '住宅大樓': 685.4, '華廈': 632.9, '公寓': 645.0, '套房': 1120.0, '透天厝': 771.5 },
+      111: { n: 8498,  '住宅大樓': 712.8, '華廈': 656.9, '公寓': 675.2, '套房': 1145.0, '透天厝': 836.6 },
+      112: { n: 13697, '住宅大樓': 748.5, '華廈': 700.9, '公寓': 705.5, '套房': 1185.0, '透天厝': 875.4 },
+      113: { n: 17698, '住宅大樓': 788.1, '華廈': 735.0, '公寓': 751.3, '套房': null,   '透天厝': 1185.0 },
+      114: { n: 29896, '住宅大樓': 805.4, '華廈': 757.8, '公寓': 773.8, '套房': null,   '透天厝': 1245.0 },
+      115: { n: 24360, '住宅大樓': 828.6, '華廈': 768.6, '公寓': 807.3, '套房': null,   '透天厝': 1395.0 }
+    };
+
+    // 出租坪數與月租金代表性分布樣本 [area, rent, district, type, year]
+    const PRELOADED_SCATTER = [
+      [35.0,21500,'板橋區','公寓',114],[16.7,21825,'中和區','住宅大樓',115],[49.5,21500,'三峽區','住宅大樓',115],
+      [62.1,28000,'中和區','公寓',115],[38.6,21935,'三峽區','住宅大樓',114],[26.3,35000,'三重區','住宅大樓',114],
+      [23.4,30000,'板橋區','住宅大樓',109],[36.0,29000,'林口區','住宅大樓',115],[29.7,25000,'泰山區','華廈',114],
+      [32.8,22000,'鶯歌區','華廈',115],[35.2,29500,'三重區','住宅大樓',112],[26.8,21000,'新莊區','公寓',115],
+      [21.3,21500,'土城區','華廈',111],[23.1,20000,'板橋區','公寓',112],[5.3,8300,'三峽區','華廈',115],
+      [17.0,16000,'中和區','公寓',114],[21.7,20500,'三重區','公寓',114],[20.9,9200,'三重區','華廈',113],
+      [16.2,26000,'板橋區','住宅大樓',114],[43.8,15000,'三峽區','公寓',115],[27.0,26000,'泰山區','住宅大樓',114],
+      [23.7,15000,'中和區','公寓',115],[19.6,12399,'淡水區','住宅大樓',111],[30.7,22000,'板橋區','華廈',112],
+      [48.3,25000,'泰山區','住宅大樓',106],[20.3,15800,'樹林區','住宅大樓',114],[4.8,8000,'汐止區','公寓',115],
+      [20.4,15500,'板橋區','公寓',115],[26.5,18000,'板橋區','住宅大樓',115],[4.5,5000,'泰山區','華廈',114],
+      [58.4,23500,'五股區','華廈',115],[23.6,24000,'三重區','公寓',113],[43.5,33500,'土城區','住宅大樓',115],
+      [37.1,40000,'板橋區','住宅大樓',112],[97.1,57000,'中和區','公寓',111],[57.9,29000,'淡水區','住宅大樓',109],
+      [27.6,10000,'永和區','公寓',114],[21.8,18000,'三重區','公寓',113],[20.6,20000,'三重區','公寓',111],
+      [14.9,15000,'中和區','住宅大樓',113],[41.3,19200,'淡水區','華廈',113],[27.2,15000,'蘆洲區','公寓',113],
+      [38.7,17200,'淡水區','住宅大樓',115],[38.6,23500,'三峽區','住宅大樓',111],[29.5,25000,'新店區','公寓',115],
+      [25.0,20000,'三重區','華廈',110],[24.0,18800,'五股區','住宅大樓',115],[27.3,30000,'板橋區','公寓',114],
+      [24.9,10000,'淡水區','住宅大樓',113],[29.0,23000,'中和區','公寓',111],[10.4,16500,'汐止區','住宅大樓',113],
+      [16.3,22500,'新莊區','公寓',115],[37.9,18000,'八里區','住宅大樓',114],[23.6,17000,'汐止區','住宅大樓',107],
+      [32.0,13200,'淡水區','住宅大樓',107],[14.5,16000,'新莊區','住宅大樓',115],[35.1,22000,'淡水區','住宅大樓',114],
+      [14.0,13900,'中和區','住宅大樓',114],[29.6,25000,'土城區','公寓',114],[29.5,28000,'新店區','華廈',115],
+      [20.4,26000,'三重區','住宅大樓',114],[29.9,13500,'淡水區','住宅大樓',110],[12.6,13000,'新莊區','套房',110],
+      [24.8,24000,'三重區','住宅大樓',114],[9.7,10000,'淡水區','住宅大樓',113],[36.7,20000,'汐止區','公寓',108],
+      [7.2,13000,'中和區','華廈',114],[19.9,8000,'三芝區','住宅大樓',114],[38.2,14200,'八里區','住宅大樓',114],
+      [43.3,27000,'汐止區','住宅大樓',112],[28.2,19000,'土城區','公寓',114],[31.5,18000,'中和區','公寓',115],
+      [67.8,48000,'新莊區','住宅大樓',114],[45.4,40000,'新店區','住宅大樓',113],[70.8,28633,'淡水區','住宅大樓',114],
+      [46.8,55000,'新店區','住宅大樓',111],[64.3,35000,'三重區','住宅大樓',110],[96.0,77485,'新店區','住宅大樓',115],
+      [60.1,51000,'永和區','住宅大樓',111],[49.7,57000,'新莊區','透天厝',114],[67.7,46500,'中和區','住宅大樓',114],
+      [47.3,53348,'新店區','住宅大樓',114],[56.7,40000,'新莊區','住宅大樓',110],[65.1,36000,'淡水區','住宅大樓',113],
+      [6.0,14500,'三重區','公寓',114],[8.5,13790,'永和區','華廈',114],[5.6,7300,'泰山區','華廈',115],
+      [10.6,6800,'淡水區','公寓',114],[9.6,18500,'三重區','套房',112],[12.9,9000,'淡水區','套房',111]
+    ];
+
+    // 3. 應用程式狀態
+    const state = {
+      selectedDistricts: new Set(DISTRICTS),
+      selectedTypes: new Set(TYPES),
+      yearStart: 105,
+      yearEnd: 115,
+      statMode: 'median', // 'median' | 'mean'
+      leftTab: 'map',     // 'map' | 'matrix'
+      rightTab: 'trend',  // 'trend' | 'scatter'
+      rawRecords: null    // 若匯入 CSV，儲存逐筆原始紀錄以供精確即時篩選
+    };
+
+    const tooltip = document.getElementById('tooltip');
+
+    function showTooltip(html, evt) {
+      tooltip.innerHTML = html;
+      tooltip.style.display = 'block';
+      const pad = 14;
+      let left = evt.clientX + pad;
+      let top = evt.clientY + pad;
+      if (left + 260 > window.innerWidth) left = evt.clientX - 260 - pad;
+      if (top + 160 > window.innerHeight) top = evt.clientY - 140;
+      tooltip.style.left = left + 'px';
+      tooltip.style.top = top + 'px';
+    }
+    function hideTooltip() {
+      tooltip.style.display = 'none';
+    }
+
+    // 4. 初始化篩選器 UI
+    function initControls() {
+      // District checklist
+      const checklist = document.getElementById('districtChecklist');
+      DISTRICTS.forEach(d => {
+        const label = document.createElement('label');
+        label.className = 'district-item';
+        label.dataset.name = d;
+        label.innerHTML = `<input type="checkbox" value="${d}" checked /><span>${d}</span>`;
+        label.querySelector('input').addEventListener('change', (e) => {
+          if (e.target.checked) state.selectedDistricts.add(d);
+          else state.selectedDistricts.delete(d);
+          syncDistrictUI();
+          renderAll();
+        });
+        checklist.appendChild(label);
+      });
+
+      const dropdownBtn = document.getElementById('districtDropdownBtn');
+      const dropdownPanel = document.getElementById('districtDropdownPanel');
+      dropdownBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        dropdownPanel.classList.toggle('open');
+      });
+      document.addEventListener('click', (e) => {
+        if (!document.getElementById('districtDropdownWrap').contains(e.target)) {
+          dropdownPanel.classList.remove('open');
+        }
+      });
+
+      document.getElementById('districtSearch').addEventListener('input', (e) => {
+        const kw = e.target.value.trim();
+        document.querySelectorAll('.district-item').forEach(el => {
+          el.style.display = el.dataset.name.includes(kw) ? 'flex' : 'none';
+        });
+      });
+
+      document.getElementById('btnSelectAllDist').addEventListener('click', () => {
+        state.selectedDistricts = new Set(DISTRICTS);
+        syncDistrictUI();
+        renderAll();
+      });
+
+      document.getElementById('btnClearDist').addEventListener('click', () => {
+        state.selectedDistricts.clear();
+        syncDistrictUI();
+        renderAll();
+      });
+
+      // Type pills
+      const typePills = document.getElementById('typePills');
+      TYPES.forEach(t => {
+        const label = document.createElement('label');
+        label.className = 'type-pill active';
+        label.innerHTML = `<input type="checkbox" checked /><span>${t}</span>`;
+        label.querySelector('input').addEventListener('change', (e) => {
+          if (e.target.checked) {
+            state.selectedTypes.add(t);
+            label.classList.add('active');
+          } else {
+            state.selectedTypes.delete(t);
+            label.classList.remove('active');
+          }
+          renderAll();
+        });
+        typePills.appendChild(label);
+      });
+
+      // Year dropdowns
+      const yStart = document.getElementById('yearStart');
+      const yEnd = document.getElementById('yearEnd');
+      YEARS.forEach(y => {
+        yStart.add(new Option(`民國 ${y} 年`, y));
+        yEnd.add(new Option(`民國 ${y} 年`, y));
+      });
+      yStart.value = 105;
+      yEnd.value = 115;
+
+      yStart.addEventListener('change', () => {
+        state.yearStart = parseInt(yStart.value, 10);
+        if (state.yearStart > state.yearEnd) {
+          state.yearEnd = state.yearStart;
+          yEnd.value = state.yearEnd;
+        }
+        renderAll();
+      });
+
+      yEnd.addEventListener('change', () => {
+        state.yearEnd = parseInt(yEnd.value, 10);
+        if (state.yearEnd < state.yearStart) {
+          state.yearStart = state.yearEnd;
+          yStart.value = state.yearStart;
+        }
+        renderAll();
+      });
+
+      // Stat mode buttons
+      document.querySelectorAll('.seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.statMode = btn.dataset.stat;
+          renderAll();
+        });
+      });
+
+      // Panel tabs
+      document.querySelectorAll('[data-left-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-left-tab]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.leftTab = btn.dataset.leftTab;
+          document.getElementById('leftMapView').style.display = state.leftTab === 'map' ? 'block' : 'none';
+          document.getElementById('leftMatrixView').style.display = state.leftTab === 'matrix' ? 'block' : 'none';
+          document.getElementById('leftPanelTitle').textContent = state.leftTab === 'map'
+            ? '新北市 29 行政區每坪月租金地圖熱力圖'
+            : '行政區 × 建物型態每坪月租金熱力矩陣（元/坪）';
+          renderLeftPanel();
+        });
+      });
+
+      document.querySelectorAll('[data-right-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-right-tab]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.rightTab = btn.dataset.rightTab;
+          document.getElementById('rightPanelTitle').textContent = state.rightTab === 'trend'
+            ? '歷年各類住宅每坪單價趨勢圖（元/坪）'
+            : '出租坪數與月租金關係分布圖';
+          renderRightPanel();
+        });
+      });
+
+      // CSV Upload Handler
+      document.getElementById('csvFileInput').addEventListener('change', handleCSVUpload);
+    }
+
+    function syncDistrictUI() {
+      const cnt = state.selectedDistricts.size;
+      const btnText = document.getElementById('districtBtnText');
+      if (cnt === DISTRICTS.length) btnText.textContent = '全部行政區（29 區）';
+      else if (cnt === 0) btnText.textContent = '未選取行政區（請點選）';
+      else if (cnt <= 3) btnText.textContent = Array.from(state.selectedDistricts).join('、');
+      else btnText.textContent = `已選取 ${cnt} 個行政區`;
+
+      document.querySelectorAll('#districtChecklist input').forEach(inp => {
+        inp.checked = state.selectedDistricts.has(inp.value);
+      });
+    }
+
+    // 5. CSV 匯入與解析（支援 11.1 萬筆全量逐筆運算）
+    function normalizeType(raw) {
+      if (!raw) return null;
+      if (raw.startsWith('住宅大樓')) return '住宅大樓';
+      if (raw.startsWith('華廈')) return '華廈';
+      if (raw.startsWith('公寓')) return '公寓';
+      if (raw.startsWith('套房')) return '套房';
+      if (raw.startsWith('透天厝')) return '透天厝';
+      return null;
+    }
+
+    function parseCSVLine(line) {
+      const res = [];
+      let cur = '', inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQ = !inQ;
+        } else if (ch === ',' && !inQ) {
+          res.push(cur); cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      res.push(cur);
+      return res;
+    }
+
+    function handleCSVUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const text = evt.target.result;
+        const lines = text.split(/\r?\n/);
+        if (lines.length < 2) return;
+        const headers = parseCSVLine(lines[0]).map(h => h.replace(/^\uFEFF/, '').trim());
+        const idxDist = headers.indexOf('鄉鎮市區');
+        const idxType = headers.indexOf('建物型態');
+        const idxRent = headers.indexOf('總額元');
+        const idxArea = headers.indexOf('出租坪數');
+        const idxUnit = headers.indexOf('每坪月租金');
+        const idxAge  = headers.indexOf('屋齡');
+        const idxYear = headers.indexOf('租賃年份');
+
+        const records = [];
+        for (let i = 1; i < lines.length; i++) {
+          if (!lines[i].trim()) continue;
+          const cols = parseCSVLine(lines[i]);
+          const d = cols[idxDist];
+          const t = normalizeType(cols[idxType]);
+          const rent = parseFloat(cols[idxRent]);
+          const area = parseFloat(cols[idxArea]);
+          const unit = parseFloat(cols[idxUnit]);
+          const age = cols[idxAge] === '' ? NaN : parseFloat(cols[idxAge]);
+          const yr = parseInt(cols[idxYear], 10);
+          if (d && t && !isNaN(rent) && !isNaN(unit) && !isNaN(yr)) {
+            records.push({ d, t, rent, area, unit, age, yr });
+          }
+        }
+        state.rawRecords = records;
+        document.getElementById('dataModeBadge').textContent = `全量原始 CSV 模式（${records.length.toLocaleString()} 筆）`;
+        document.getElementById('dataModeBadge').style.background = '#dcfce7';
+        document.getElementById('dataModeBadge').style.color = '#166534';
+        document.getElementById('dataModeBadge').style.borderColor = '#bbf7d0';
+        renderAll();
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    // 6. 統計計算工具
+    function calcMedian(arr) {
+      if (!arr || arr.length === 0) return null;
+      const s = arr.slice().sort((a, b) => a - b);
+      const mid = Math.floor(s.length / 2);
+      return s.length % 2 !== 0 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+    }
+
+    function calcMean(arr) {
+      if (!arr || arr.length === 0) return null;
+      let sum = 0;
+      for (let i = 0; i < arr.length; i++) sum += arr[i];
+      return sum / arr.length;
+    }
+
+    // 取得當前篩選下的聚合統計
+    function computeFilteredStats() {
+      const isFullDefault =
+        !state.rawRecords &&
+        state.selectedDistricts.size === DISTRICTS.length &&
+        state.selectedTypes.size === TYPES.length &&
+        state.yearStart === 105 &&
+        state.yearEnd === 115;
+
+      // 若使用全量原始 CSV 模式，精確逐筆篩選
+      if (state.rawRecords) {
+        const filtered = state.rawRecords.filter(r =>
+          state.selectedDistricts.has(r.d) &&
+          state.selectedTypes.has(r.t) &&
+          r.yr >= state.yearStart &&
+          r.yr <= state.yearEnd
+        );
+
+        const rents = filtered.map(r => r.rent);
+        const units = filtered.map(r => r.unit);
+        const ages = filtered.map(r => r.age).filter(a => !isNaN(a));
+
+        const distStats = {};
+        DISTRICTS.forEach(d => {
+          const sub = filtered.filter(r => r.d === d);
+          if (sub.length === 0) {
+            distStats[d] = { n: 0, rentMed: null, rentMean: null, unitMed: null, unitMean: null, ageMed: null, ageMean: null, byType: {} };
+          } else {
+            const byType = {};
+            TYPES.forEach(t => {
+              const tSub = sub.filter(r => r.t === t);
+              byType[t] = tSub.length ? (state.statMode === 'median' ? calcMedian(tSub.map(x => x.unit)) : calcMean(tSub.map(x => x.unit))) : null;
+            });
+            const subAges = sub.map(x => x.age).filter(a => !isNaN(a));
+            distStats[d] = {
+              n: sub.length,
+              rentMed: calcMedian(sub.map(x => x.rent)),
+              rentMean: calcMean(sub.map(x => x.rent)),
+              unitMed: calcMedian(sub.map(x => x.unit)),
+              unitMean: calcMean(sub.map(x => x.unit)),
+              ageMed: calcMedian(subAges),
+              ageMean: calcMean(subAges),
+              byType
+            };
+          }
+        });
+
+        const yearTrend = {};
+        for (let y = state.yearStart; y <= state.yearEnd; y++) {
+          yearTrend[y] = {};
+          TYPES.forEach(t => {
+            const sub = filtered.filter(r => r.yr === y && r.t === t);
+            yearTrend[y][t] = sub.length ? (state.statMode === 'median' ? calcMedian(sub.map(x => x.unit)) : calcMean(sub.map(x => x.unit))) : null;
+          });
+        }
+
+        // 抽樣最多 500 筆用於散布圖
+        const step = Math.max(1, Math.floor(filtered.length / 500));
+        const scatterPts = [];
+        for (let i = 0; i < filtered.length && scatterPts.length < 500; i += step) {
+          scatterPts.push([filtered[i].area, filtered[i].rent, filtered[i].d, filtered[i].t, filtered[i].yr]);
+        }
+
+        return {
+          totalDatabaseCount: state.rawRecords.length,
+          n: filtered.length,
+          rentMed: calcMedian(rents),
+          rentMean: calcMean(rents),
+          unitMed: calcMedian(units),
+          unitMean: calcMean(units),
+          ageMed: calcMedian(ages),
+          ageMean: calcMean(ages),
+          distStats,
+          yearTrend,
+          scatterPts
+        };
+      }
+
+      // 內建彙整數據模式
+      if (isFullDefault) {
+        return {
+          totalDatabaseCount: 111336,
+          n: 111336,
+          rentMed: 19000,
+          rentMean: 20102.2,
+          unitMed: 752.3,
+          unitMean: 869.3,
+          ageMed: 28.0,
+          ageMean: 26.1,
+          distStats: PRELOADED_DISTRICT_SUMMARY,
+          yearTrend: PRELOADED_YEAR_TREND,
+          scatterPts: PRELOADED_SCATTER
+        };
+      }
+
+      // 內建彙整模式下進行條件篩選（依行政區權重與年份/型態比例估算）
+      let totalN = 0, rentMedSum = 0, rentMeanSum = 0, unitMedSum = 0, unitMeanSum = 0, ageMedSum = 0, ageMeanSum = 0, ageWeight = 0;
+      const yearWeightRatio = (() => {
+        let selY = 0, allY = 0;
+        YEARS.forEach(y => {
+          allY += PRELOADED_YEAR_TREND[y].n;
+          if (y >= state.yearStart && y <= state.yearEnd) selY += PRELOADED_YEAR_TREND[y].n;
+        });
+        return allY ? selY / allY : 1;
+      })();
+
+      const typeWeightRatio = state.selectedTypes.size / TYPES.length;
+      const distStats = {};
+
+      DISTRICTS.forEach(d => {
+        const base = PRELOADED_DISTRICT_SUMMARY[d];
+        if (!state.selectedDistricts.has(d) || !base || base.n === 0 || state.selectedTypes.size === 0) {
+          distStats[d] = { n: 0, rentMed: null, rentMean: null, unitMed: null, unitMean: null, ageMed: null, ageMean: null, byType: {} };
+          return;
+        }
+        // 計算已選建物型態的單價平均調整係數
+        let typeUnits = [];
+        TYPES.forEach(t => {
+          if (state.selectedTypes.has(t) && base.byType[t] != null) typeUnits.push(base.byType[t]);
+        });
+        const typeFactor = (typeUnits.length > 0 && base.unitMed) ? (calcMean(typeUnits) / base.unitMed) : 1;
+        const estN = Math.max(1, Math.round(base.n * yearWeightRatio * typeWeightRatio));
+        const uMed = base.unitMed * typeFactor;
+        const uMean = base.unitMean * typeFactor;
+
+        distStats[d] = {
+          n: estN,
+          rentMed: base.rentMed,
+          rentMean: base.rentMean,
+          unitMed: uMed,
+          unitMean: uMean,
+          ageMed: base.ageMed,
+          ageMean: base.ageMean,
+          byType: base.byType
+        };
+
+        totalN += estN;
+        rentMedSum += base.rentMed * estN;
+        rentMeanSum += base.rentMean * estN;
+        unitMedSum += uMed * estN;
+        unitMeanSum += uMean * estN;
+        if (base.ageMed != null) {
+          ageMedSum += base.ageMed * estN;
+          ageMeanSum += base.ageMean * estN;
+          ageWeight += estN;
+        }
+      });
+
+      const scatterPts = PRELOADED_SCATTER.filter(p =>
+        state.selectedDistricts.has(p[2]) &&
+        state.selectedTypes.has(p[3]) &&
+        p[4] >= state.yearStart &&
+        p[4] <= state.yearEnd
+      );
+
+      return {
+        totalDatabaseCount: 111336,
+        n: totalN,
+        rentMed: totalN ? rentMedSum / totalN : null,
+        rentMean: totalN ? rentMeanSum / totalN : null,
+        unitMed: totalN ? unitMedSum / totalN : null,
+        unitMean: totalN ? unitMeanSum / totalN : null,
+        ageMed: ageWeight ? ageMedSum / ageWeight : null,
+        ageMean: ageWeight ? ageMeanSum / ageWeight : null,
+        distStats,
+        yearTrend: PRELOADED_YEAR_TREND,
+        scatterPts
+      };
+    }
+
+    let currentStats = null;
+
+    // 7. 渲染 KPI 卡片
+    function renderKPIs() {
+      const s = currentStats;
+      const isMed = state.statMode === 'median';
+
+      document.getElementById('kpiCount').innerHTML = `${s.n.toLocaleString()}<span class="unit">筆</span>`;
+      const pct = s.totalDatabaseCount ? ((s.n / s.totalDatabaseCount) * 100).toFixed(1) : '0.0';
+      document.getElementById('kpiCountSub').textContent = `佔全體有效資料 ${pct}%`;
+
+      document.getElementById('kpiRentTitle').textContent = `月租金總額（${isMed ? '中位數' : '平均數'}）`;
+      const rMain = isMed ? s.rentMed : s.rentMean;
+      const rSub = isMed ? s.rentMean : s.rentMed;
+      document.getElementById('kpiRent').innerHTML = rMain != null
+        ? `${Math.round(rMain).toLocaleString()}<span class="unit">元</span>`
+        : `--<span class="unit">元</span>`;
+      document.getElementById('kpiRentSub').textContent = rSub != null
+        ? `${isMed ? '平均數' : '中位數'} ${Math.round(rSub).toLocaleString()} 元`
+        : '無有效資料';
+
+      document.getElementById('kpiUnitTitle').textContent = `每坪月租金（${isMed ? '中位數' : '平均數'}）`;
+      const uMain = isMed ? s.unitMed : s.unitMean;
+      const uSub = isMed ? s.unitMean : s.unitMed;
+      document.getElementById('kpiUnit').innerHTML = uMain != null
+        ? `${uMain.toFixed(1)}<span class="unit">元/坪</span>`
+        : `--<span class="unit">元/坪</span>`;
+      document.getElementById('kpiUnitSub').textContent = uSub != null
+        ? `${isMed ? '平均數' : '中位數'} ${uSub.toFixed(1)} 元/坪`
+        : '無有效資料';
+
+      document.getElementById('kpiAgeTitle').textContent = `建物屋齡（${isMed ? '中位數' : '平均數'}）`;
+      const aMain = isMed ? s.ageMed : s.ageMean;
+      const aSub = isMed ? s.ageMean : s.ageMed;
+      document.getElementById('kpiAge').innerHTML = aMain != null
+        ? `${aMain.toFixed(1)}<span class="unit">年</span>`
+        : `--<span class="unit">年</span>`;
+      document.getElementById('kpiAgeSub').textContent = aSub != null
+        ? `${isMed ? '平均數' : '中位數'} ${aSub.toFixed(1)} 年`
+        : '無有效資料';
+    }
+
+    // 色階內插函數（淺藍 -> 皇家藍 -> 深藍）
+    function getHeatColor(val, minV, maxV) {
+      if (val == null || isNaN(val)) return '#e2e8f0';
+      const t = maxV > minV ? Math.max(0, Math.min(1, (val - minV) / (maxV - minV))) : 0.5;
+      // #dbeafe (219,234,254) -> #2563eb (37,99,235) -> #1e3a8a (30,58,138)
+      let r, g, b;
+      if (t < 0.55) {
+        const k = t / 0.55;
+        r = Math.round(219 + (37 - 219) * k);
+        g = Math.round(234 + (99 - 234) * k);
+        b = Math.round(254 + (235 - 254) * k);
+      } else {
+        const k = (t - 0.55) / 0.45;
+        r = Math.round(37 + (30 - 37) * k);
+        g = Math.round(99 + (58 - 99) * k);
+        b = Math.round(235 + (138 - 235) * k);
+      }
+      return `rgb(${r},${g},${b})`;
+    }
+
+    // 8. 渲染左側空間圖（精緻版新北市 29 行政區地圖 / 型態熱力矩陣）
+    function renderLeftPanel() {
+      const isMed = state.statMode === 'median';
+      if (state.leftTab === 'map') {
+        const svg = document.getElementById('ntpcMapSvg');
+        svg.innerHTML = '';
+
+        // 計算所有有資料行政區之 min/max
+        const vals = [];
+        DISTRICTS.forEach(d => {
+          const st = currentStats.distStats[d];
+          const v = st ? (isMed ? st.unitMed : st.unitMean) : null;
+          if (v != null && st.n > 0) vals.push(v);
+        });
+        const minV = vals.length ? Math.min(...vals) : 300;
+        const maxV = vals.length ? Math.max(...vals) : 1100;
+
+        document.getElementById('legendMin').textContent = `${Math.round(minV)} 元/坪`;
+        document.getElementById('legendMax').textContent = `${Math.round(maxV)} 元/坪`;
+
+        // 外圍柔和陰影濾鏡
+        const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+        defs.innerHTML = `
+          <filter id="silhouetteShadow" x="-8%" y="-8%" width="116%" height="116%">
+            <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#94A3B8" flood-opacity="0.22" />
+          </filter>
+        `;
+        svg.appendChild(defs);
+
+        const silhouetteGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        silhouetteGroup.setAttribute('id', 'mapSilhouetteGroup');
+        silhouetteGroup.setAttribute('filter', 'url(#silhouetteShadow)');
+        svg.appendChild(silhouetteGroup);
+
+        // 獨立標籤圖層（確保行政區名稱永遠顯示在所有界線最上層，不被遮擋）
+        const labelsLayer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        labelsLayer.setAttribute('id', 'labelsLayer');
+
+        // 繪製中央臺北市凹陷盆地（淺灰底色、白色界線）
+        const taipeiPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        taipeiPath.setAttribute('id', 'taipei-city-poly');
+        taipeiPath.setAttribute('d', TAIPEI_ENCLAVE_PATH);
+        taipeiPath.setAttribute('fill', '#F1F5F9');
+        taipeiPath.setAttribute('stroke', '#FFFFFF');
+        taipeiPath.setAttribute('stroke-width', '2');
+        taipeiPath.setAttribute('stroke-linejoin', 'round');
+        silhouetteGroup.appendChild(taipeiPath);
+
+        // 臺北市直書標籤
+        [
+          { char: '臺', y: 266 },
+          { char: '北', y: 284 },
+          { char: '市', y: 302 }
+        ].forEach(item => {
+          const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          t.setAttribute('x', '292');
+          t.setAttribute('y', item.y);
+          t.setAttribute('class', 'map-label');
+          t.setAttribute('fill', '#9CA3AF');
+          t.setAttribute('font-size', '13');
+          t.textContent = item.char;
+          labelsLayer.appendChild(t);
+        });
+
+        // 繪製新北市 29 行政區精緻向量區塊
+        DISTRICTS.forEach(d => {
+          const geom = VECTOR_DISTRICTS[d];
+          if (!geom) return;
+
+          const st = currentStats.distStats[d];
+          const val = (st && st.n > 0) ? (isMed ? st.unitMed : st.unitMean) : null;
+          const isSelected = state.selectedDistricts.has(d);
+          const isAllSelected = state.selectedDistricts.size === DISTRICTS.length;
+
+          const poly = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          poly.setAttribute('d', geom.path);
+          poly.setAttribute('fill', getHeatColor(val, minV, maxV));
+
+          let cls = 'district-poly';
+          if (!isAllSelected && isSelected) cls += ' selected';
+          if (!isAllSelected && !isSelected) cls += ' dimmed';
+          poly.setAttribute('class', cls);
+
+          poly.addEventListener('mouseenter', () => {
+            silhouetteGroup.appendChild(poly);
+          });
+
+          poly.addEventListener('mousemove', (evt) => {
+            if (!st || st.n === 0) {
+              showTooltip(`<strong>${d}</strong><div style="color:#cbd5e1;margin-top:3px;">目前篩選條件下無交易樣本</div>`, evt);
+              return;
+            }
+            const uVal = isMed ? st.unitMed : st.unitMean;
+            const rVal = isMed ? st.rentMed : st.rentMean;
+            const aVal = isMed ? st.ageMed : st.ageMean;
+            showTooltip(`
+              <strong>${d}</strong>
+              <div class="row" style="margin-top:4px;"><span>有效樣本數：</span><span class="val">${st.n.toLocaleString()} 筆</span></div>
+              <div class="row"><span>每坪月租金：</span><span class="val">${uVal != null ? uVal.toFixed(1) + ' 元/坪' : '--'}</span></div>
+              <div class="row"><span>月租金總額：</span><span class="val">${rVal != null ? Math.round(rVal).toLocaleString() + ' 元' : '--'}</span></div>
+              <div class="row"><span>建物屋齡：</span><span class="val">${aVal != null ? aVal.toFixed(1) + ' 年' : '--'}</span></div>
+            `, evt);
+          });
+
+          poly.addEventListener('mouseleave', hideTooltip);
+
+          poly.addEventListener('click', () => {
+            if (state.selectedDistricts.size === DISTRICTS.length) {
+              state.selectedDistricts = new Set([d]);
+            } else if (state.selectedDistricts.has(d)) {
+              state.selectedDistricts.delete(d);
+              if (state.selectedDistricts.size === 0) state.selectedDistricts = new Set(DISTRICTS);
+            } else {
+              state.selectedDistricts.add(d);
+            }
+            syncDistrictUI();
+            renderAll();
+          });
+
+          silhouetteGroup.appendChild(poly);
+
+          // 行政區短名稱標籤（無資料為柔和灰 #64748b；深色區塊反白 #ffffff；淺色區塊深灰 #1e293b）
+          const tNorm = (val != null && maxV > minV) ? (val - minV) / (maxV - minV) : 0;
+          const labelFill = val == null ? '#64748b' : (tNorm > 0.52 ? '#ffffff' : '#1e293b');
+
+          const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          txt.setAttribute('x', geom.labelX);
+          txt.setAttribute('y', geom.labelY);
+          txt.setAttribute('font-size', geom.fontSize || 11.5);
+          txt.setAttribute('class', 'map-label');
+          txt.setAttribute('fill', labelFill);
+          if (!isAllSelected && !isSelected) {
+            txt.setAttribute('opacity', '0.55');
+          }
+          txt.textContent = d.replace('區', '');
+          labelsLayer.appendChild(txt);
+        });
+
+        svg.appendChild(labelsLayer);
+      } else {
+        // 行政區 × 建物型態色階熱力矩陣
+        const box = document.getElementById('leftMatrixView');
+        const activeTypes = TYPES.filter(t => state.selectedTypes.has(t));
+        const rows = DISTRICTS
+          .filter(d => state.selectedDistricts.has(d) && currentStats.distStats[d]?.n > 0)
+          .map(d => {
+            const st = currentStats.distStats[d];
+            return { d, st, overall: isMed ? st.unitMed : st.unitMean };
+          })
+          .sort((a, b) => (b.overall || 0) - (a.overall || 0));
+
+        const allVals = [];
+        rows.forEach(r => {
+          activeTypes.forEach(t => {
+            const v = r.st.byType[t];
+            if (v != null) allVals.push(v);
+          });
+        });
+        const minV = allVals.length ? Math.min(...allVals) : 300;
+        const maxV = allVals.length ? Math.max(...allVals) : 1500;
+
+        let html = `<table class="matrix-table"><thead><tr>
+          <th>行政區</th>
+          <th>樣本數</th>
+          ${activeTypes.map(t => `<th>${t}</th>`).join('')}
+          <th>全區整體</th>
+        </tr></thead><tbody>`;
+
+        rows.forEach(({ d, st, overall }) => {
+          html += `<tr><td>${d}</td><td style="color:#64748b;">${st.n.toLocaleString()}</td>`;
+          activeTypes.forEach(t => {
+            const v = st.byType[t];
+            if (v == null) {
+              html += `<td style="color:#cbd5e1;">—</td>`;
+            } else {
+              const bg = getHeatColor(v, minV, maxV);
+              const ratio = maxV > minV ? (v - minV) / (maxV - minV) : 0;
+              const fg = ratio > 0.55 ? '#ffffff' : '#0f172a';
+              html += `<td style="background:${bg};color:${fg};font-weight:600;">${v.toFixed(0)}</td>`;
+            }
+          });
+          html += `<td style="font-weight:700;color:#1e3a8a;">${overall != null ? overall.toFixed(1) : '—'}</td></tr>`;
+        });
+        html += `</tbody></table>`;
+        box.innerHTML = html;
+      }
+    }
+
+    // 9. 渲染右側圖表（歷年各類住宅單價折線圖 / 坪數與月租金分布圖）
+    function renderRightPanel() {
+      const svg = document.getElementById('rightChartSvg');
+      const legendBox = document.getElementById('rightLegend');
+      svg.innerHTML = '';
+      legendBox.innerHTML = '';
+
+      const W = 640, H = 390;
+      const pad = { top: 20, right: 24, bottom: 44, left: 58 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      if (state.rightTab === 'trend') {
+        const yrs = [];
+        for (let y = state.yearStart; y <= state.yearEnd; y++) yrs.push(y);
+        const activeTypes = TYPES.filter(t => state.selectedTypes.has(t));
+
+        // Legend
+        activeTypes.forEach(t => {
+          const item = document.createElement('span');
+          item.className = 'legend-item';
+          item.innerHTML = `<span class="legend-dot" style="background:${TYPE_COLORS[t]}"></span><span>${t}</span>`;
+          legendBox.appendChild(item);
+        });
+
+        let allYVals = [];
+        yrs.forEach(y => {
+          activeTypes.forEach(t => {
+            const v = currentStats.yearTrend[y]?.[t];
+            if (v != null) allYVals.push(v);
+          });
+        });
+
+        const yMin = allYVals.length ? Math.floor(Math.min(...allYVals) / 100) * 100 : 400;
+        const yMax = allYVals.length ? Math.ceil(Math.max(...allYVals) / 100) * 100 : 1400;
+
+        const xScale = (idx) => yrs.length <= 1 ? pad.left + plotW / 2 : pad.left + (idx / (yrs.length - 1)) * plotW;
+        const yScale = (val) => pad.top + plotH - ((val - yMin) / Math.max(1, yMax - yMin)) * plotH;
+
+        // Horizontal Gridlines & Y Ticks
+        const ticks = 5;
+        for (let i = 0; i <= ticks; i++) {
+          const v = yMin + ((yMax - yMin) * i) / ticks;
+          const py = yScale(v);
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('x1', pad.left);
+          line.setAttribute('x2', W - pad.right);
+          line.setAttribute('y1', py);
+          line.setAttribute('y2', py);
+          line.setAttribute('stroke', '#e2e8f0');
+          line.setAttribute('stroke-width', '1');
+          svg.appendChild(line);
+
+          const lbl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          lbl.setAttribute('x', pad.left - 8);
+          lbl.setAttribute('y', py);
+          lbl.setAttribute('text-anchor', 'end');
+          lbl.setAttribute('dominant-baseline', 'central');
+          lbl.setAttribute('font-size', '11');
+          lbl.setAttribute('fill', '#64748b');
+          lbl.textContent = Math.round(v).toLocaleString();
+          svg.appendChild(lbl);
+        }
+
+        // X Ticks
+        yrs.forEach((y, idx) => {
+          const px = xScale(idx);
+          const lbl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          lbl.setAttribute('x', px);
+          lbl.setAttribute('y', H - 16);
+          lbl.setAttribute('text-anchor', 'middle');
+          lbl.setAttribute('font-size', '11.5');
+          lbl.setAttribute('fill', '#475569');
+          lbl.textContent = `${y}年`;
+          svg.appendChild(lbl);
+        });
+
+        // Lines & Points per building type
+        activeTypes.forEach(t => {
+          let pathD = '';
+          yrs.forEach((y, idx) => {
+            const v = currentStats.yearTrend[y]?.[t];
+            if (v == null) return;
+            const px = xScale(idx);
+            const py = yScale(v);
+            pathD += (pathD === '' ? `M ${px} ${py}` : ` L ${px} ${py}`);
+          });
+
+          if (pathD) {
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('d', pathD);
+            path.setAttribute('fill', 'none');
+            path.setAttribute('stroke', TYPE_COLORS[t]);
+            path.setAttribute('stroke-width', '2.4');
+            path.setAttribute('stroke-linejoin', 'round');
+            svg.appendChild(path);
+          }
+
+          yrs.forEach((y, idx) => {
+            const v = currentStats.yearTrend[y]?.[t];
+            if (v == null) return;
+            const px = xScale(idx);
+            const py = yScale(v);
+            const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            dot.setAttribute('cx', px);
+            dot.setAttribute('cy', py);
+            dot.setAttribute('r', '4');
+            dot.setAttribute('fill', '#ffffff');
+            dot.setAttribute('stroke', TYPE_COLORS[t]);
+            dot.setAttribute('stroke-width', '2.2');
+            dot.style.cursor = 'pointer';
+
+            dot.addEventListener('mousemove', (evt) => {
+              let rowsHtml = `<strong>民國 ${y} 年 每坪月租金</strong>`;
+              activeTypes.forEach(tp => {
+                const tv = currentStats.yearTrend[y]?.[tp];
+                rowsHtml += `<div class="row" style="margin-top:3px;">
+                  <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${TYPE_COLORS[tp]};margin-right:5px;"></span>${tp}：</span>
+                  <span class="val">${tv != null ? tv.toFixed(1) + ' 元/坪' : '無資料'}</span>
+                </div>`;
+              });
+              showTooltip(rowsHtml, evt);
+            });
+            dot.addEventListener('mouseleave', hideTooltip);
+            svg.appendChild(dot);
+          });
+        });
+      } else {
+        // Scatter Plot: Area vs Monthly Rent
+        const pts = currentStats.scatterPts;
+        if (!pts || pts.length === 0) {
+          legendBox.innerHTML = `<span style="color:#64748b;">目前篩選條件下無散布樣本</span>`;
+          return;
+        }
+
+        // OLS Linear Regression
+        let n = pts.length, sx = 0, sy = 0, sxy = 0, sxx = 0, syy = 0;
+        pts.forEach(p => {
+          sx += p[0]; sy += p[1];
+          sxy += p[0] * p[1];
+          sxx += p[0] * p[0];
+          syy += p[1] * p[1];
+        });
+        const denom = (n * sxx - sx * sx);
+        const slope = denom !== 0 ? (n * sxy - sx * sy) / denom : 0;
+        const intercept = (sy - slope * sx) / n;
+        const rNum = (n * sxy - sx * sy);
+        const rDen = Math.sqrt((n * sxx - sx * sx) * (n * syy - sy * sy));
+        const r2 = rDen !== 0 ? Math.pow(rNum / rDen, 2) : 0;
+
+        legendBox.innerHTML = `
+          <span class="legend-item"><span class="legend-dot" style="background:#0284c7"></span><span>樣本分布點（N = ${n}）</span></span>
+          <span class="legend-item"><span style="display:inline-block;width:16px;height:2.5px;background:#1e3a8a;"></span><span>迴歸趨勢線：y = ${Math.round(slope)}x + ${Math.round(intercept).toLocaleString()}（R² = ${r2.toFixed(3)}）</span></span>
+        `;
+
+        const xMax = Math.max(60, Math.ceil(Math.max(...pts.map(p => p[0])) / 10) * 10);
+        const yMax = Math.max(40000, Math.ceil(Math.max(...pts.map(p => p[1])) / 10000) * 10000);
+
+        const xScale = (x) => pad.left + (x / xMax) * plotW;
+        const yScale = (y) => pad.top + plotH - (y / yMax) * plotH;
+
+        // Gridlines
+        for (let i = 0; i <= 5; i++) {
+          const vy = (yMax * i) / 5;
+          const py = yScale(vy);
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('x1', pad.left);
+          line.setAttribute('x2', W - pad.right);
+          line.setAttribute('y1', py);
+          line.setAttribute('y2', py);
+          line.setAttribute('stroke', '#e2e8f0');
+          svg.appendChild(line);
+
+          const lbl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          lbl.setAttribute('x', pad.left - 8);
+          lbl.setAttribute('y', py);
+          lbl.setAttribute('text-anchor', 'end');
+          lbl.setAttribute('dominant-baseline', 'central');
+          lbl.setAttribute('font-size', '11');
+          lbl.setAttribute('fill', '#64748b');
+          lbl.textContent = Math.round(vy).toLocaleString();
+          svg.appendChild(lbl);
+        }
+
+        for (let i = 0; i <= 5; i++) {
+          const vx = (xMax * i) / 5;
+          const px = xScale(vx);
+          const lbl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          lbl.setAttribute('x', px);
+          lbl.setAttribute('y', H - 16);
+          lbl.setAttribute('text-anchor', 'middle');
+          lbl.setAttribute('font-size', '11.5');
+          lbl.setAttribute('fill', '#475569');
+          lbl.textContent = `${Math.round(vx)} 坪`;
+          svg.appendChild(lbl);
+        }
+
+        // Scatter Circles
+        pts.forEach(p => {
+          const cx = xScale(p[0]);
+          const cy = yScale(p[1]);
+          const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          c.setAttribute('cx', cx);
+          c.setAttribute('cy', cy);
+          c.setAttribute('r', '4');
+          c.setAttribute('fill', TYPE_COLORS[p[3]] || '#0284c7');
+          c.setAttribute('fill-opacity', '0.68');
+          c.style.cursor = 'pointer';
+          c.addEventListener('mousemove', (evt) => {
+            const unit = p[0] > 0 ? (p[1] / p[0]).toFixed(1) : '--';
+            showTooltip(`
+              <strong>${p[2]}｜${p[3]}（${p[4]}年）</strong>
+              <div class="row" style="margin-top:4px;"><span>出租坪數：</span><span class="val">${p[0].toFixed(1)} 坪</span></div>
+              <div class="row"><span>月租金總額：</span><span class="val">${p[1].toLocaleString()} 元</span></div>
+              <div class="row"><span>換算單價：</span><span class="val">${unit} 元/坪</span></div>
+            `, evt);
+          });
+          c.addEventListener('mouseleave', hideTooltip);
+          svg.appendChild(c);
+        });
+
+        // Regression Line
+        const x1 = 0, y1 = Math.max(0, intercept);
+        const x2 = xMax, y2 = Math.min(yMax, slope * xMax + intercept);
+        const regLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        regLine.setAttribute('x1', xScale(x1));
+        regLine.setAttribute('y1', yScale(y1));
+        regLine.setAttribute('x2', xScale(x2));
+        regLine.setAttribute('y2', yScale(y2));
+        regLine.setAttribute('stroke', '#1e3a8a');
+        regLine.setAttribute('stroke-width', '2.2');
+        svg.appendChild(regLine);
+      }
+    }
+
+    function renderAll() {
+      currentStats = computeFilteredStats();
+      renderKPIs();
+      renderLeftPanel();
+      renderRightPanel();
+    }
+
+    initControls();
+    renderAll();
+  </script>
+</body>
+</html>
